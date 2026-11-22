@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'database/database_helper.dart';
+import 'saved_orders_screen.dart';
 
 void main() {
   runApp(const DustysApp());
@@ -82,12 +83,65 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+
+  Future<void> saveOrder() async {
+    if (dailyBudget <= 0 || selectedItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter a budget and select food items first.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final orderId = await DatabaseHelper.instance.saveOrderPlan(
+        date: selectedDate,
+        budget: dailyBudget,
+        foodItemIds: selectedItems.toList(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Order #$orderId saved successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error saving order: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Dusty's Mexican Kitchen"),
         centerTitle: true,
+      ),
+            floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const SavedOrdersScreen(),
+            ),
+          );
+        },
+        backgroundColor: const Color(0xFFB7472A),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.receipt_long),
+        label: const Text('Saved Orders'),
       ),
       body: Column(
         children: [
@@ -142,6 +196,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: saveOrder,
+                icon: const Icon(Icons.save),
+                label: const Text('Save Order'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFB7472A),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.all(14),
+                ),
+              ),
             ),
           ),
           Expanded(
