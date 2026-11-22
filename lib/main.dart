@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'database/database_helper.dart';
 import 'saved_orders_screen.dart';
+import 'manage_menu_screen.dart';
 
 void main() {
   runApp(const DustysApp());
@@ -128,20 +129,51 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text("Dusty's Mexican Kitchen"),
         centerTitle: true,
-      ),
-            floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const SavedOrdersScreen(),
-            ),
-          );
-        },
-        backgroundColor: const Color(0xFFB7472A),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.receipt_long),
-        label: const Text('Saved Orders'),
+      ),   
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.extended(
+            heroTag: 'manageMenu',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ManageMenuScreen(),
+                ),
+              );
+
+              if (!mounted) return;
+
+              setState(() {
+                menuItems = DatabaseHelper.instance.getFoodItems();
+                selectedItems.clear();
+                totalCost = 0.0;
+              });
+            },
+            icon: const Icon(Icons.edit_note),
+            label: const Text('Manage Menu'),
+            backgroundColor: const Color(0xFF2E6B45),
+            foregroundColor: Colors.white,
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.extended(
+            heroTag: 'savedOrders',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SavedOrdersScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.receipt_long),
+            label: const Text('Saved Orders'),
+            backgroundColor: const Color(0xFFB7472A),
+            foregroundColor: Colors.white,
+          ),
+        ],
       ),
       body: Column(
         children: [

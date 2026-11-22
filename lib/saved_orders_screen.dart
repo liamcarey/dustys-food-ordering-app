@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'database/database_helper.dart';
+import 'edit_order_screen.dart';
 
 class SavedOrdersScreen extends StatefulWidget {
   const SavedOrdersScreen({super.key});
@@ -13,6 +14,58 @@ class _SavedOrdersScreenState extends State<SavedOrdersScreen> {
   late Future<List<Map<String, dynamic>>> orders;
   DateTime selectedDate = DateTime.now();
   bool isSearching = false;
+
+  Future<void> deleteOrder(int orderId) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Delete Order'),
+      content: const Text(
+        'Are you sure you want to delete this saved order?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed != true || !mounted) return;
+
+  try {
+    await DatabaseHelper.instance.deleteOrderPlan(orderId);
+
+    if (!mounted) return;
+
+    setState(() {
+      if (isSearching && selectedDate != null) {
+        orders = DatabaseHelper.instance.getOrdersByDate(selectedDate!);
+      } else {
+        orders = DatabaseHelper.instance.getOrderPlans();
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Order deleted successfully!'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Error deleting order: $e'),
+      ),
+    );
+  }
+}
 
   @override
   void initState() {
@@ -154,6 +207,52 @@ class _SavedOrdersScreenState extends State<SavedOrdersScreen> {
                     'Date: ${order['order_date']}\n'
                     'Budget: \$${(order['daily_budget'] as num).toStringAsFixed(2)}\n'
                     'Total: \$${(order['total_cost'] as num).toStringAsFixed(2)}',
+                  ), 
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.edit,
+                          color: Colors.blue,
+                        ),
+                        tooltip: 'Edit Order',
+                        onPressed: () async {
+                          final updated = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => EditOrderScreen(
+                                order: order,
+                              ),
+                            ),
+                          );
+
+                          if (!mounted) return;
+
+                          if (updated == true) {
+                            setState(() {
+                              if (isSearching && selectedDate != null) {
+                                orders = DatabaseHelper.instance.getOrdersByDate(
+                                  selectedDate!,
+                                );
+                              } else {
+                                orders = DatabaseHelper.instance.getOrderPlans();
+                              }
+                            });
+                          }
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.delete,
+                          color: Colors.red,
+                        ),
+                        tooltip: 'Delete Order',
+                        onPressed: () {
+                          deleteOrder(order['id'] as int);
+                        },
+                      ),
+                    ],
                   ),
                   children: [
                     FutureBuilder<List<Map<String, dynamic>>>(
